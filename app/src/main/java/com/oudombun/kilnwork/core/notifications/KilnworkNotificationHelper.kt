@@ -129,12 +129,16 @@ class KilnworkNotificationHelper @Inject constructor(
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_COMPLETED, notification)
     }
 
-    fun showDailyReminderNotification(todayMinutes: Int, dailyGoalMinutes: Int) {
+    fun showDailyReminderNotification(
+        title: String,
+        todayMinutes: Int,
+        dailyGoalMinutes: Int,
+    ) {
         if (!canPostNotifications()) return
         ensureChannelsCreated()
 
         val remaining = (dailyGoalMinutes - todayMinutes).coerceAtLeast(0)
-        val title = "Kilnwork"
+        val resolvedTitle = title.trim().ifBlank { "Kilnwork" }
         val body = if (todayMinutes == 0) {
             "$dailyGoalMinutes min daily goal remaining."
         } else {
@@ -143,7 +147,7 @@ class KilnworkNotificationHelper @Inject constructor(
 
         val notification = NotificationCompat.Builder(context, CHANNEL_DAILY_REMINDER)
             .setSmallIcon(R.drawable.ic_notification_kiln)
-            .setContentTitle(title)
+            .setContentTitle(resolvedTitle)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

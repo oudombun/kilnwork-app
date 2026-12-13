@@ -14,6 +14,7 @@ import com.oudombun.kilnwork.core.model.UserSettings
 data class SettingsUiState(
     val settings: UserSettings = UserSettings(),
     val showTimePickerDialog: Boolean = false,
+    val showReminderTitleDialog: Boolean = false,
     val showClearHistoryDialog: Boolean = false,
 )
 
@@ -27,6 +28,10 @@ sealed interface SettingsAction {
     data object OpenTimePicker : SettingsAction
     data object DismissTimePicker : SettingsAction
     data class UpdateReminderTime(val hour: Int, val minute: Int) : SettingsAction
+    data object OpenReminderTitleDialog : SettingsAction
+    data object DismissReminderTitleDialog : SettingsAction
+    data class UpdateReminderTitle(val title: String) : SettingsAction
+    data class ToggleAutoDnd(val enabled: Boolean) : SettingsAction
     data class ToggleSoundAndHaptics(val enabled: Boolean) : SettingsAction
     data object RequestClearHistory : SettingsAction
     data object DismissClearHistory : SettingsAction

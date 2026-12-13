@@ -5,6 +5,7 @@
 # Kilnwork
 
 [![Android Release](https://github.com/oudombun/kilnwork-app/actions/workflows/release.yml/badge.svg)](https://github.com/oudombun/kilnwork-app/actions/workflows/release.yml)
+[![Google Play](https://img.shields.io/badge/Google_Play-live-2da44e?style=flat&logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.oudombun.kilnwork)
 
 Offline focus timer and session tracker for Android.
 
@@ -25,7 +26,9 @@ Offline focus timer and session tracker for Android.
 - Encrypted local storage using `Jetpack DataStore`, `datastore-tink`, and Android Keystore
 - Offline persistence with Room DB
 - Background timer via `specialUse` Foreground Service with live countdown notification controls
-- Scheduled with `WorkManager` and `@HiltWorker`
+- Automatic Do Not Disturb mode during focus sessions (`NotificationManager` policy access)
+- Home screen progress & streak widget built with `Jetpack Glance`
+- Scheduled daily goal reminders with `WorkManager` and `@HiltWorker`
 - Hilt DI
 
 ## Project Structure
@@ -42,6 +45,7 @@ com.oudombun.kilnwork/
 │   └── notifications/
 ├── service/
 ├── worker/
+├── widget/
 ├── navigation/
 └── feature/
     ├── timer/

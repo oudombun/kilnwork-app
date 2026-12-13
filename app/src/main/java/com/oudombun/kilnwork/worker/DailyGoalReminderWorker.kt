@@ -36,6 +36,7 @@ class DailyGoalReminderWorker @AssistedInject constructor(
         val todayMinutes = focusSessionRepository.observeTodayFocusMinutes().first()
         if (todayMinutes < settings.dailyGoalMinutes) {
             notificationHelper.showDailyReminderNotification(
+                title = settings.reminderTitle,
                 todayMinutes = todayMinutes,
                 dailyGoalMinutes = settings.dailyGoalMinutes,
             )

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.oudombun.kilnwork.core.data.repository.FocusSessionRepository
 import com.oudombun.kilnwork.core.data.repository.UserSettingsRepository
 import com.oudombun.kilnwork.core.model.UserSettings
+import com.oudombun.kilnwork.widget.KilnworkWidgetUpdater
 import com.oudombun.kilnwork.worker.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,19 +27,23 @@ class SettingsViewModel @Inject constructor(
     private val userSettingsRepository: UserSettingsRepository,
     private val focusSessionRepository: FocusSessionRepository,
     private val reminderScheduler: ReminderScheduler,
+    private val widgetUpdater: KilnworkWidgetUpdater,
 ) : ViewModel() {
 
     private val showTimePicker = MutableStateFlow(false)
+    private val showReminderTitle = MutableStateFlow(false)
     private val showClearDialog = MutableStateFlow(false)
 
     val uiState: StateFlow<SettingsUiState> = combine(
         userSettingsRepository.settings,
         showTimePicker,
+        showReminderTitle,
         showClearDialog,
-    ) { settings, showPicker, showClear ->
+    ) { settings, showPicker, showTitle, showClear ->
         SettingsUiState(
             settings = settings,
             showTimePickerDialog = showPicker,
+            showReminderTitleDialog = showTitle,
             showClearHistoryDialog = showClear,
         )
     }.stateIn(
@@ -61,8 +66,13 @@ class SettingsViewModel @Inject constructor(
                 it.copy(longBreakMinutes = action.minutes.coerceIn(5, 45))
             }
 
-            is SettingsAction.UpdateDailyGoal -> update {
-                it.copy(dailyGoalMinutes = action.minutes.coerceIn(30, 360))
+            is SettingsAction.UpdateDailyGoal -> {
+                viewModelScope.launch {
+                    userSettingsRepository.updateSettings {
+                        it.copy(dailyGoalMinutes = action.minutes.coerceIn(30, 360))
+                    }
+                    widgetUpdater.refresh()
+                }
             }
 
             is SettingsAction.UpdateThemeMode -> update {
@@ -97,6 +107,26 @@ class SettingsViewModel @Inject constructor(
                 }
             }
 
+            SettingsAction.OpenReminderTitleDialog -> {
+                showReminderTitle.value = true
+            }
+
+            SettingsAction.DismissReminderTitleDialog -> {
+                showReminderTitle.value = false
+            }
+
+            is SettingsAction.UpdateReminderTitle -> {
+                val cleaned = action.title.trim().take(60).ifBlank {
+                    UserSettings.DEFAULT_REMINDER_TITLE
+                }
+                showReminderTitle.value = false
+                update { it.copy(reminderTitle = cleaned) }
+            }
+
+            is SettingsAction.ToggleAutoDnd -> update {
+                it.copy(autoDndEnabled = action.enabled)
+            }
+
             is SettingsAction.ToggleSoundAndHaptics -> update {
                 it.copy(soundAndHapticsEnabled = action.enabled)
             }
@@ -113,6 +143,7 @@ class SettingsViewModel @Inject constructor(
                 showClearDialog.value = false
                 viewModelScope.launch {
                     focusSessionRepository.clearHistory()
+                    widgetUpdater.refresh()
                 }
             }
         }

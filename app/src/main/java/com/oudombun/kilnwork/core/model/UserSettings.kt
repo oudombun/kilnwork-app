@@ -21,8 +21,14 @@ data class UserSettings(
     val dailyReminderEnabled: Boolean = false,
     val reminderHour: Int = 20,
     val reminderMinute: Int = 0,
+    val reminderTitle: String = DEFAULT_REMINDER_TITLE,
+    val autoDndEnabled: Boolean = false,
     val soundAndHapticsEnabled: Boolean = true,
-)
+) {
+    companion object {
+        const val DEFAULT_REMINDER_TITLE = "Kilnwork"
+    }
+}
 
 @Immutable
 @Serializable

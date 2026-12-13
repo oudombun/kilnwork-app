@@ -21,6 +21,8 @@ import com.oudombun.kilnwork.core.model.TimerEvent
 import com.oudombun.kilnwork.core.model.TimerState
 import com.oudombun.kilnwork.core.model.TimerStatus
 import com.oudombun.kilnwork.core.model.UserSettings
+import com.oudombun.kilnwork.core.notifications.DndController
+import com.oudombun.kilnwork.widget.KilnworkWidgetUpdater
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -45,6 +47,8 @@ class TimerController @Inject constructor(
     private val focusSessionRepository: FocusSessionRepository,
     private val focusCategoryRepository: FocusCategoryRepository,
     private val timeProvider: TimeProvider,
+    private val dndController: DndController,
+    private val widgetUpdater: KilnworkWidgetUpdater,
     @ApplicationScope private val applicationScope: CoroutineScope,
     @Dispatcher(KilnworkDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) {
@@ -80,6 +84,7 @@ class TimerController @Inject constructor(
                             )
                         }
                     }
+                    syncDnd(_state.value)
                 }
             }
 
@@ -126,6 +131,7 @@ class TimerController @Inject constructor(
             sessionsBeforeLongBreak = latestSettings.sessionsBeforeLongBreak,
         )
         _state.value = runningState
+        syncDnd(runningState)
         persistState(runningState)
         startTicker()
     }
@@ -145,6 +151,7 @@ class TimerController @Inject constructor(
             targetEndEpochMs = 0L,
         )
         _state.value = pausedState
+        syncDnd(pausedState)
         persistState(pausedState)
     }
 
@@ -162,6 +169,7 @@ class TimerController @Inject constructor(
             targetEndEpochMs = 0L,
         )
         _state.value = idleState
+        syncDnd(idleState)
         persistState(idleState)
     }
 
@@ -183,6 +191,7 @@ class TimerController @Inject constructor(
             completedFocusCountInCycle = nextCount,
         )
         _state.value = nextState
+        syncDnd(nextState)
         persistState(nextState)
     }
 
@@ -203,6 +212,7 @@ class TimerController @Inject constructor(
             targetEndEpochMs = 0L,
         )
         _state.value = nextState
+        syncDnd(nextState)
         persistState(nextState)
     }
 
@@ -237,6 +247,7 @@ class TimerController @Inject constructor(
                         sessionsBeforeLongBreak = latestSettings.sessionsBeforeLongBreak,
                     )
                     _state.value = restored
+                    syncDnd(restored)
                     startTicker()
                 } else {
                     completePhase(
@@ -337,7 +348,9 @@ class TimerController @Inject constructor(
             sessionsBeforeLongBreak = latestSettings.sessionsBeforeLongBreak,
         )
         _state.value = nextState
+        syncDnd(nextState)
         persistState(nextState)
+        widgetUpdater.refresh()
         _events.tryEmit(
             TimerEvent.PhaseCompleted(
                 completedPhase = completedPhase,
@@ -346,6 +359,13 @@ class TimerController @Inject constructor(
                 category = category,
             ),
         )
+    }
+
+    private fun syncDnd(state: TimerState) {
+        val shouldEnableDnd = latestSettings.autoDndEnabled &&
+            state.status == TimerStatus.RUNNING &&
+            state.phase == FocusPhase.FOCUS
+        dndController.setFocusDndActive(shouldEnableDnd)
     }
 
     private fun computeNextPhase(currentPhase: FocusPhase, focusCount: Int): FocusPhase {

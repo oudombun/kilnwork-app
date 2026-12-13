@@ -6,4 +6,5 @@
 -->
 <resources>
     <string name="app_name">Kilnwork</string>
+    <string name="widget_description">Track today\'s focus progress and streak.</string>
 </resources>
